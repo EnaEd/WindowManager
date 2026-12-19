@@ -1,0 +1,6 @@
+<Solution>
+  <Project Path="WindowManager/WindowManager.csproj" />
+  <Project Path="src/WindowManager.Domain/WindowManager.Domain.csproj" />
+  <Project Path="src/WindowManager.Application/WindowManager.Application.csproj" />
+  <Project Path="src/WindowManager.Infrastructure/WindowManager.Infrastructure.csproj" />
+</Solution>
