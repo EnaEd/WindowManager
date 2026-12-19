@@ -1,4 +1,5 @@
-using WindowManager.Application;
+using Microsoft.Extensions.DependencyInjection;
+using WindowManager.Application.UseCases;
 using WindowManager.Domain;
 using WindowManager.Infrastructure.Services;
 
@@ -8,7 +9,16 @@ internal static class Program
 {
     private static void Main()
     {
-        var useCases = new WindowManagementUseCases(new Win32WindowService());
+        IServiceProvider serviceProvider = ConfigureServices();
+        using IDisposable serviceProviderLifetime = (IDisposable)serviceProvider;
+        FindWindowUseCase findWindowUseCase = serviceProvider.GetRequiredService<FindWindowUseCase>();
+        MoveWindowUseCase moveWindowUseCase = serviceProvider.GetRequiredService<MoveWindowUseCase>();
+        HideWindowUseCase hideWindowUseCase = serviceProvider.GetRequiredService<HideWindowUseCase>();
+        ShowWindowUseCase showWindowUseCase = serviceProvider.GetRequiredService<ShowWindowUseCase>();
+        MinimizeWindowUseCase minimizeWindowUseCase = serviceProvider.GetRequiredService<MinimizeWindowUseCase>();
+        RestoreWindowUseCase restoreWindowUseCase = serviceProvider.GetRequiredService<RestoreWindowUseCase>();
+        CloseWindowUseCase closeWindowUseCase = serviceProvider.GetRequiredService<CloseWindowUseCase>();
+        SetWindowTitleUseCase setWindowTitleUseCase = serviceProvider.GetRequiredService<SetWindowTitleUseCase>();
         WindowHandle selectedWindow = default;
 
         while (true)
@@ -27,37 +37,37 @@ internal static class Program
                 switch (choice)
                 {
                     case "1":
-                        selectedWindow = FindWindow(useCases);
+                        selectedWindow = FindWindow(findWindowUseCase);
                         Console.WriteLine(selectedWindow.IsValid
                             ? $"Знайдено вікно: {selectedWindow}"
                             : "Вікно не знайдено.");
                         break;
                     case "2":
-                        MoveWindow(useCases, selectedWindow);
+                        MoveWindow(moveWindowUseCase, selectedWindow);
                         break;
                     case "3":
-                        ChangeVisibility(useCases, selectedWindow, WindowVisibilityState.Hide, "Вікно приховано.");
+                        ChangeVisibility(selectedWindow, hideWindowUseCase.Execute, "Вікно приховано.");
                         break;
                     case "4":
-                        ChangeVisibility(useCases, selectedWindow, WindowVisibilityState.ShowNormal, "Вікно відображено.");
+                        ChangeVisibility(selectedWindow, showWindowUseCase.Execute, "Вікно відображено.");
                         break;
                     case "5":
-                        ChangeVisibility(useCases, selectedWindow, WindowVisibilityState.Minimize, "Вікно згорнуто.");
+                        ChangeVisibility(selectedWindow, minimizeWindowUseCase.Execute, "Вікно згорнуто.");
                         break;
                     case "6":
-                        ChangeVisibility(useCases, selectedWindow, WindowVisibilityState.Restore, "Вікно відновлено.");
+                        ChangeVisibility(selectedWindow, restoreWindowUseCase.Execute, "Вікно відновлено.");
                         break;
                     case "7":
                         if (TryGetSelectedWindow(selectedWindow, out WindowHandle closeTarget))
                         {
-                            useCases.CloseWindow(closeTarget);
+                            closeWindowUseCase.Execute(closeTarget);
                             selectedWindow = default;
                             Console.WriteLine("Надіслано запит на закриття вікна.");
                         }
 
                         break;
                     case "8":
-                        SetWindowTitle(useCases, selectedWindow);
+                        SetWindowTitle(setWindowTitleUseCase, selectedWindow);
                         break;
                     default:
                         Console.WriteLine("Невідома команда.");
@@ -85,6 +95,21 @@ internal static class Program
         }
     }
 
+    private static IServiceProvider ConfigureServices()
+    {
+        return new ServiceCollection()
+            .AddSingleton<IWindowService, Win32WindowService>()
+            .AddTransient<FindWindowUseCase>()
+            .AddTransient<MoveWindowUseCase>()
+            .AddTransient<HideWindowUseCase>()
+            .AddTransient<ShowWindowUseCase>()
+            .AddTransient<MinimizeWindowUseCase>()
+            .AddTransient<RestoreWindowUseCase>()
+            .AddTransient<CloseWindowUseCase>()
+            .AddTransient<SetWindowTitleUseCase>()
+            .BuildServiceProvider();
+    }
+
     private static void PrintMenu(WindowHandle selectedWindow)
     {
         Console.WriteLine("=== Керування вікнами Windows ===");
@@ -102,14 +127,14 @@ internal static class Program
         Console.WriteLine("0. Вийти");
     }
 
-    private static WindowHandle FindWindow(WindowManagementUseCases useCases)
+    private static WindowHandle FindWindow(FindWindowUseCase useCase)
     {
         Console.Write("Точний заголовок (Enter — пропустити): ");
         string? title = ReadOptionalLine();
         Console.Write("Назва класу (Enter — пропустити): ");
         string? className = ReadOptionalLine();
 
-        return useCases.FindWindow(className, title);
+        return useCase.Execute(className, title);
     }
 
     private static string? ReadOptionalLine()
@@ -118,7 +143,7 @@ internal static class Program
         return string.IsNullOrWhiteSpace(value) ? null : value;
     }
 
-    private static void MoveWindow(WindowManagementUseCases useCases, WindowHandle selectedWindow)
+    private static void MoveWindow(MoveWindowUseCase useCase, WindowHandle selectedWindow)
     {
         if (!TryGetSelectedWindow(selectedWindow, out WindowHandle target) ||
             !TryReadInteger("X: ", out int x) ||
@@ -129,24 +154,23 @@ internal static class Program
             return;
         }
 
-        useCases.MoveWindow(target, x, y, width, height);
+        useCase.Execute(target, x, y, width, height);
         Console.WriteLine("Позицію та розмір вікна змінено.");
     }
 
     private static void ChangeVisibility(
-        WindowManagementUseCases useCases,
         WindowHandle selectedWindow,
-        WindowVisibilityState state,
+        Action<WindowHandle> execute,
         string successMessage)
     {
         if (TryGetSelectedWindow(selectedWindow, out WindowHandle target))
         {
-            useCases.SetVisibility(target, state);
+            execute(target);
             Console.WriteLine(successMessage);
         }
     }
 
-    private static void SetWindowTitle(WindowManagementUseCases useCases, WindowHandle selectedWindow)
+    private static void SetWindowTitle(SetWindowTitleUseCase useCase, WindowHandle selectedWindow)
     {
         if (!TryGetSelectedWindow(selectedWindow, out WindowHandle target))
         {
@@ -155,7 +179,7 @@ internal static class Program
 
         Console.Write("Новий заголовок (можна залишити порожнім): ");
         string newTitle = Console.ReadLine() ?? string.Empty;
-        useCases.SetWindowTitle(target, newTitle);
+        useCase.Execute(target, newTitle);
         Console.WriteLine("Заголовок змінено.");
     }
 

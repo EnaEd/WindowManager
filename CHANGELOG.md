@@ -8,6 +8,10 @@
 - CLI-застосунок і шари Domain, Application та Infrastructure для пошуку й керування вікнами через WinAPI.
 - Явні Unicode `[DllImport]` сигнатури, обробка помилок Win32 та безпечна передача заголовка через `unsafe`/`fixed`.
 
+### Changed
+- Сценарії керування вікнами розділено на окремі UseCase-класи в `WindowManager.Application/UseCases`.
+- Реєстрацію сервісу та UseCase-ів перенесено до DI-контейнера в composition root консольного застосунку.
+
 ## [0.1.0] - 2026-12-19
 ### Added
 - Архітектурні правила та стандарти роботи з `[DllImport]` (`EntryPoint`, `ExactSpelling`, `CharSet`, `SetLastError`).

@@ -27,6 +27,7 @@
 
 4. **Presentation (`WindowManager.UI` / `WindowManager.Console`):**
    - **Відповідальність:** Взаємодія з користувачем (CLI або GUI), відображення списку/стану вікон та передача команд у шар `Application`.
+   - **Composition root:** Реєструє `IWindowService` та UseCase-и у стандартному контейнері `Microsoft.Extensions.DependencyInjection` і отримує готові об'єкти з контейнера. Інші шари не створюють контейнер.
 
 ## Потік даних
-`User -> Presentation -> Application (Validation) -> Win32WindowService (unsafe/fixed) -> NativeMethods ([DllImport("user32.dll")]) -> Windows OS`
+`User -> Presentation (DI composition root) -> Application (Validation) -> Win32WindowService (unsafe/fixed) -> NativeMethods ([DllImport("user32.dll")]) -> Windows OS`
